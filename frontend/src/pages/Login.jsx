@@ -1,11 +1,10 @@
 
 import React, { useState } from "react";
-import axios from "axios";
+import API from "../api/axios";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 
 function Login() {
-
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
 
@@ -15,13 +14,10 @@ function Login() {
         e.preventDefault();
 
         try {
-            const res = await axios.post(
-                "http://localhost:5000/api/auth/login",
-                {
-                    email,
-                    password
-                }
-            );
+            const res = await API.post("/api/auth/login", {
+                email,
+                password
+            });
 
             // Store JWT token
             localStorage.setItem("token", res.data.token);
@@ -42,19 +38,15 @@ function Login() {
             }, 1500);
 
         } catch (error) {
-
             toast.error(
                 error.response?.data?.message || "Login failed"
             );
-
         }
     };
 
     return (
         <div className="auth-container">
-
             <form className="auth-card" onSubmit={handleLogin}>
-
                 <h1>Welcome Back</h1>
 
                 <p>Login to continue building your resume</p>
@@ -83,9 +75,7 @@ function Login() {
                     Don't have an account?{" "}
                     <Link to="/register">Register</Link>
                 </p>
-
             </form>
-
         </div>
     );
 }

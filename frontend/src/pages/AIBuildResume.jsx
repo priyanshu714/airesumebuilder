@@ -1,5 +1,6 @@
+
 import React, { useState, useEffect } from "react";
-import axios from "axios";
+import API from "../api/axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 
@@ -60,15 +61,16 @@ function AIBuildResume() {
     // CERTIFICATIONS
     const [certifications, setCertifications] = useState("");
 
-    // LOAD EXISTING RESUME WHEN EDITING (?id=...)
+    // LOAD EXISTING RESUME WHEN EDITING
     useEffect(() => {
         if (!id) return;
 
         const fetchResume = async () => {
             try {
                 const token = localStorage.getItem("token");
-                const res = await axios.get(
-                    `http://localhost:5000/api/resumes/${id}`,
+
+                const res = await API.get(
+                    `/api/resumes/${id}`,
                     {
                         headers: {
                             Authorization: `Bearer ${token}`
@@ -77,6 +79,7 @@ function AIBuildResume() {
                 );
 
                 const data = res.data;
+
                 setTitle(data.title || "");
                 setFullName(data.personalInfo?.fullName || "");
                 setEmail(data.personalInfo?.email || "");
@@ -98,7 +101,11 @@ function AIBuildResume() {
                     );
                 }
 
-                setSkills(Array.isArray(data.skills) ? data.skills.join(", ") : "");
+                setSkills(
+                    Array.isArray(data.skills)
+                        ? data.skills.join(", ")
+                        : ""
+                );
 
                 if (data.experience?.length > 0) {
                     setExperience(
@@ -126,7 +133,9 @@ function AIBuildResume() {
                         ? data.certifications.join(", ")
                         : ""
                 );
+
             } catch (error) {
+                console.error("Fetch resume error:", error);
                 toast.error("Failed to load resume");
             }
         };
@@ -138,7 +147,12 @@ function AIBuildResume() {
     const addEducation = () => {
         setEducation([
             ...education,
-            { degree: "", college: "", year: "", percentage: "" }
+            {
+                degree: "",
+                college: "",
+                year: "",
+                percentage: ""
+            }
         ]);
     };
 
@@ -149,14 +163,21 @@ function AIBuildResume() {
     };
 
     const removeEducation = (index) => {
-        setEducation(education.filter((_, i) => i !== index));
+        setEducation(
+            education.filter((_, i) => i !== index)
+        );
     };
 
     // EXPERIENCE FUNCTIONS
     const addExperience = () => {
         setExperience([
             ...experience,
-            { company: "", position: "", duration: "", description: "" }
+            {
+                company: "",
+                position: "",
+                duration: "",
+                description: ""
+            }
         ]);
     };
 
@@ -167,14 +188,20 @@ function AIBuildResume() {
     };
 
     const removeExperience = (index) => {
-        setExperience(experience.filter((_, i) => i !== index));
+        setExperience(
+            experience.filter((_, i) => i !== index)
+        );
     };
 
     // PROJECT FUNCTIONS
     const addProject = () => {
         setProjects([
             ...projects,
-            { projectName: "", technologies: "", description: "" }
+            {
+                projectName: "",
+                technologies: "",
+                description: ""
+            }
         ]);
     };
 
@@ -185,7 +212,9 @@ function AIBuildResume() {
     };
 
     const removeProject = (index) => {
-        setProjects(projects.filter((_, i) => i !== index));
+        setProjects(
+            projects.filter((_, i) => i !== index)
+        );
     };
 
     // BUILD WITH AI OR UPDATE EXISTING RESUME
@@ -193,6 +222,7 @@ function AIBuildResume() {
         e.preventDefault();
 
         const token = localStorage.getItem("token");
+
         if (!token) {
             navigate("/login");
             return;
@@ -200,6 +230,7 @@ function AIBuildResume() {
 
         const payload = {
             title,
+
             personalInfo: {
                 fullName,
                 email,
@@ -209,11 +240,18 @@ function AIBuildResume() {
                 github,
                 portfolio
             },
+
             summary,
             education,
-            skills: skills.split(",").map((skill) => skill.trim()).filter(Boolean),
+
+            skills: skills
+                .split(",")
+                .map((skill) => skill.trim())
+                .filter(Boolean),
+
             experience,
             projects,
+
             certifications: certifications
                 .split(",")
                 .map((item) => item.trim())
@@ -224,8 +262,8 @@ function AIBuildResume() {
             setLoading(true);
 
             if (id) {
-                await axios.put(
-                    `http://localhost:5000/api/resumes/${id}`,
+                await API.put(
+                    `/api/resumes/${id}`,
                     payload,
                     {
                         headers: {
@@ -235,10 +273,12 @@ function AIBuildResume() {
                 );
 
                 toast.success("Resume updated successfully!");
+
                 navigate(`/preview/${id}`);
+
             } else {
-                const res = await axios.post(
-                    "http://localhost:5000/api/resumes/ai-build",
+                const res = await API.post(
+                    "/api/resumes/ai-build",
                     payload,
                     {
                         headers: {
@@ -247,14 +287,27 @@ function AIBuildResume() {
                     }
                 );
 
-                toast.success(res.data.message || "Resume built by AI!");
+                toast.success(
+                    res.data.message || "Resume built by AI!"
+                );
+
                 const createdId = res.data.resume?._id;
-                navigate(createdId ? `/preview/${createdId}` : "/dashboard");
+
+                navigate(
+                    createdId
+                        ? `/preview/${createdId}`
+                        : "/dashboard"
+                );
             }
+
         } catch (error) {
+            console.error("Resume submission error:", error);
+
             toast.error(
-                error.response?.data?.message || "Failed to process resume"
+                error.response?.data?.message ||
+                "Failed to process resume"
             );
+
         } finally {
             setLoading(false);
         }
@@ -262,22 +315,39 @@ function AIBuildResume() {
 
     return (
         <div className="resume-form-container">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem", flexWrap: "wrap", gap: "0.75rem" }}>
+
+            <div
+                style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "1.5rem",
+                    flexWrap: "wrap",
+                    gap: "0.75rem"
+                }}
+            >
                 <h1 style={{ marginBottom: 0 }}>
-                    {id ? "Edit AI Resume" : "Build Your Resume with AI"}
+                    {id
+                        ? "Edit AI Resume"
+                        : "Build Your Resume with AI"}
                 </h1>
 
                 <button
                     type="button"
                     onClick={() => navigate("/dashboard")}
-                    style={{ backgroundColor: "#1c222d", border: "1px solid #272e3b" }}
+                    style={{
+                        backgroundColor: "#1c222d",
+                        border: "1px solid #272e3b"
+                    }}
                 >
                     Back to Dashboard
                 </button>
             </div>
 
             <form onSubmit={handleSubmit}>
+
                 {/* PERSONAL INFORMATION */}
+
                 <h2>Personal Information</h2>
 
                 <input
@@ -340,6 +410,7 @@ function AIBuildResume() {
                 />
 
                 {/* SUMMARY */}
+
                 <h2>Professional Summary / Career Goal Notes</h2>
 
                 <textarea
@@ -350,36 +421,46 @@ function AIBuildResume() {
                 />
 
                 {/* EDUCATION */}
+
                 <h2>Education</h2>
 
                 {education.map((edu, index) => (
                     <div className="form-section" key={index}>
+
                         <input
                             name="degree"
                             placeholder="Degree"
                             value={edu.degree}
-                            onChange={(e) => handleEducationChange(index, e)}
+                            onChange={(e) =>
+                                handleEducationChange(index, e)
+                            }
                         />
 
                         <input
                             name="college"
                             placeholder="College"
                             value={edu.college}
-                            onChange={(e) => handleEducationChange(index, e)}
+                            onChange={(e) =>
+                                handleEducationChange(index, e)
+                            }
                         />
 
                         <input
                             name="year"
                             placeholder="Year"
                             value={edu.year}
-                            onChange={(e) => handleEducationChange(index, e)}
+                            onChange={(e) =>
+                                handleEducationChange(index, e)
+                            }
                         />
 
                         <input
                             name="percentage"
                             placeholder="Percentage / CGPA"
                             value={edu.percentage}
-                            onChange={(e) => handleEducationChange(index, e)}
+                            onChange={(e) =>
+                                handleEducationChange(index, e)
+                            }
                         />
 
                         {education.length > 1 && (
@@ -390,14 +471,19 @@ function AIBuildResume() {
                                 Remove Education
                             </button>
                         )}
+
                     </div>
                 ))}
 
-                <button type="button" onClick={addEducation}>
+                <button
+                    type="button"
+                    onClick={addEducation}
+                >
                     + Add Education
                 </button>
 
                 {/* SKILLS */}
+
                 <h2>Skills</h2>
 
                 <input
@@ -407,39 +493,52 @@ function AIBuildResume() {
                     onChange={(e) => setSkills(e.target.value)}
                 />
 
-                <p>Separate skills using commas (AI will organize and add closely related skills).</p>
+                <p>
+                    Separate skills using commas (AI will organize
+                    and add closely related skills).
+                </p>
 
                 {/* EXPERIENCE */}
+
                 <h2>Work Experience</h2>
 
                 {experience.map((exp, index) => (
                     <div className="form-section" key={index}>
+
                         <input
                             name="company"
                             placeholder="Company Name"
                             value={exp.company}
-                            onChange={(e) => handleExperienceChange(index, e)}
+                            onChange={(e) =>
+                                handleExperienceChange(index, e)
+                            }
                         />
 
                         <input
                             name="position"
                             placeholder="Job Position"
                             value={exp.position}
-                            onChange={(e) => handleExperienceChange(index, e)}
+                            onChange={(e) =>
+                                handleExperienceChange(index, e)
+                            }
                         />
 
                         <input
                             name="duration"
                             placeholder="Duration"
                             value={exp.duration}
-                            onChange={(e) => handleExperienceChange(index, e)}
+                            onChange={(e) =>
+                                handleExperienceChange(index, e)
+                            }
                         />
 
                         <textarea
                             name="description"
                             placeholder="Rough work notes (AI will rewrite into impactful bullet points)"
                             value={exp.description}
-                            onChange={(e) => handleExperienceChange(index, e)}
+                            onChange={(e) =>
+                                handleExperienceChange(index, e)
+                            }
                         />
 
                         {experience.length > 1 && (
@@ -450,37 +549,49 @@ function AIBuildResume() {
                                 Remove Experience
                             </button>
                         )}
+
                     </div>
                 ))}
 
-                <button type="button" onClick={addExperience}>
+                <button
+                    type="button"
+                    onClick={addExperience}
+                >
                     + Add Experience
                 </button>
 
                 {/* PROJECTS */}
+
                 <h2>Projects</h2>
 
                 {projects.map((project, index) => (
                     <div className="form-section" key={index}>
+
                         <input
                             name="projectName"
                             placeholder="Project Name"
                             value={project.projectName}
-                            onChange={(e) => handleProjectChange(index, e)}
+                            onChange={(e) =>
+                                handleProjectChange(index, e)
+                            }
                         />
 
                         <input
                             name="technologies"
                             placeholder="Technologies Used"
                             value={project.technologies}
-                            onChange={(e) => handleProjectChange(index, e)}
+                            onChange={(e) =>
+                                handleProjectChange(index, e)
+                            }
                         />
 
                         <textarea
                             name="description"
                             placeholder="Rough project idea/features (AI will write a strong project description)"
                             value={project.description}
-                            onChange={(e) => handleProjectChange(index, e)}
+                            onChange={(e) =>
+                                handleProjectChange(index, e)
+                            }
                         />
 
                         {projects.length > 1 && (
@@ -491,24 +602,35 @@ function AIBuildResume() {
                                 Remove Project
                             </button>
                         )}
+
                     </div>
                 ))}
 
-                <button type="button" onClick={addProject}>
+                <button
+                    type="button"
+                    onClick={addProject}
+                >
                     + Add Project
                 </button>
 
                 {/* CERTIFICATIONS */}
+
                 <h2>Certifications</h2>
 
                 <input
                     type="text"
                     placeholder="Java Certification, React Certification"
                     value={certifications}
-                    onChange={(e) => setCertifications(e.target.value)}
+                    onChange={(e) =>
+                        setCertifications(e.target.value)
+                    }
                 />
 
-                <p>Separate certifications using commas.</p>
+                <p>
+                    Separate certifications using commas.
+                </p>
+
+                {/* SUBMIT */}
 
                 <button
                     type="submit"
@@ -518,9 +640,10 @@ function AIBuildResume() {
                     {loading
                         ? "AI is building your resume..."
                         : id
-                        ? "Update Resume"
-                        : "Build Resume with AI"}
+                            ? "Update Resume"
+                            : "Build Resume with AI"}
                 </button>
+
             </form>
         </div>
     );

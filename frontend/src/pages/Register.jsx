@@ -1,11 +1,10 @@
 
 import React, { useState } from "react";
-import axios from "axios";
+import API from "../api/axios";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 
 function Register() {
-
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -16,14 +15,11 @@ function Register() {
         e.preventDefault();
 
         try {
-            const res = await axios.post(
-                "http://localhost:5000/api/auth/register",
-                {
-                    name,
-                    email,
-                    password
-                }
-            );
+            const res = await API.post("/api/auth/register", {
+                name,
+                email,
+                password
+            });
 
             toast.success(res.data.message);
 
@@ -36,19 +32,15 @@ function Register() {
             }, 1500);
 
         } catch (error) {
-
             toast.error(
                 error.response?.data?.message || "Registration failed"
             );
-
         }
     };
 
     return (
         <div className="auth-container">
-
             <form className="auth-card" onSubmit={handleRegister}>
-
                 <h1>Create Account</h1>
 
                 <p>Build your professional resume with AI</p>
@@ -86,9 +78,7 @@ function Register() {
                     Already have an account?{" "}
                     <Link to="/login">Login</Link>
                 </p>
-
             </form>
-
         </div>
     );
 }
